@@ -5,6 +5,8 @@
     'icon' => '📊',
     'trend' => null,
     'trendPositive' => true,
+    'metric' => null,
+    'scope' => null,
     'color' => 'teal', // teal, emerald, amber, rose, blue, purple
     'link' => null,
     'badge' => null,
@@ -13,6 +15,13 @@
 ])
 
 @php
+    /**
+     * The comparison this card carries, when the figure it headlines is one the
+     * period filter moves. It is drawn by the shared trend chip so a card and the
+     * period strip cannot describe the same movement differently.
+     *
+     * @var \App\Metrics\Metric|null $metric
+     */
     $colorClasses = [
         'teal' => [
             'border' => 'border-teal-200 hover:border-teal-400',
@@ -72,7 +81,13 @@
     <!-- Card Header -->
     <div>
         <div class="flex items-center justify-between gap-2 mb-3">
-            <span class="text-xs font-semibold text-slate-500 leading-tight">{{ $title }}</span>
+            <div class="min-w-0">
+                <span class="block text-xs font-semibold text-slate-500 leading-tight">{{ $title }}</span>
+                @if ($scope)
+                    {{-- Says whether the headline figure follows the period filter or describes the clinic right now. --}}
+                    <span class="mt-0.5 block text-[9px] font-bold text-slate-400">{{ $scope }}</span>
+                @endif
+            </div>
             <div class="w-9 h-9 rounded-xl {{ $colorClasses['bg_icon'] }} flex items-center justify-center font-bold text-base shrink-0 shadow-2xs group-hover:scale-105 transition-transform">
                 {{ $icon }}
             </div>
@@ -95,17 +110,24 @@
     </div>
 
     <!-- Card Footer -->
-    <div class="flex items-center justify-between text-xs pt-3 mt-1 border-t border-slate-100">
+    <div class="flex items-center justify-between gap-2 text-xs pt-3 mt-1 border-t border-slate-100">
         <span class="text-[11px] text-slate-500 truncate">{{ $footer ?? '' }}</span>
-        @if($badge)
-            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold border {{ $colorClasses['badge'] }}">
-                {{ $badge }}
-            </span>
-        @elseif($trend)
-            <span class="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full text-[10px] font-bold {{ $trendPositive ? 'text-emerald-700 bg-emerald-50' : 'text-rose-700 bg-rose-50' }}">
-                <span>{{ $trendPositive ? '↑' : '↓' }}</span>
-                <span>{{ $trend }}</span>
-            </span>
-        @endif
+
+        <div class="flex shrink-0 items-center gap-1.5">
+            @if($badge)
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold border {{ $colorClasses['badge'] }}">
+                    {{ $badge }}
+                </span>
+            @endif
+
+            @if($metric)
+                <x-dashboard.trend-chip :metric="$metric" />
+            @elseif($trend)
+                <span class="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full text-[10px] font-bold {{ $trendPositive ? 'text-emerald-700 bg-emerald-50' : 'text-rose-700 bg-rose-50' }}">
+                    <span>{{ $trendPositive ? '↑' : '↓' }}</span>
+                    <span>{{ $trend }}</span>
+                </span>
+            @endif
+        </div>
     </div>
 </div>

@@ -62,32 +62,144 @@
             </div>
         </div>
 
+        {{-- 1b. Reporting period: the window the flow figures on this page are measured over. --}}
+        @php
+            $flowScope = $period ? 'خلال الفترة' : 'خلال كل الفترات';
+            $snapshotScope = 'الحالة الحالية';
+        @endphp
+
+        <div class="bg-white rounded-3xl p-5 sm:p-6 border border-slate-200/80 shadow-xs space-y-4">
+            <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+                <div class="space-y-2 min-w-0">
+                    <div class="flex items-center gap-2">
+                        <span class="w-2.5 h-2.5 rounded-full bg-teal-600"></span>
+                        <h2 class="font-bold text-sm text-[#0b1c30]">فترة التقرير</h2>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-2">
+                        @if ($period)
+                            <span
+                                class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-teal-50 text-[#00685f] border border-teal-200">
+                                {{ $period->label() }}
+                            </span>
+                            @if ($comparisonPeriod)
+                                <span
+                                    class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-100 text-slate-600 border border-slate-200">
+                                    المقارنة: {{ $comparisonPeriod->label() }}
+                                    ({{ $comparisonPeriod->lengthInDays() }} يومًا)
+                                </span>
+                            @endif
+                        @else
+                            <span
+                                class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-100 text-slate-600 border border-slate-200">
+                                كل الفترات — بدون مقارنة
+                            </span>
+                        @endif
+                    </div>
+
+                    <p class="text-[11px] text-slate-500 leading-relaxed max-w-2xl">
+                        تُقاس مؤشرات التدفق (الزيارات، المتابعات المستحقة، الاستبيانات، الشكاوى) خلال الفترة المحددة،
+                        بينما تُعرض أعداد الملفات والعيادات والأطباء والحالات النشطة بحالتها الحالية.
+                    </p>
+                </div>
+
+                <form method="GET" action="{{ route('dashboard.index') }}" class="flex flex-wrap items-end gap-2.5 shrink-0">
+                    <label class="flex flex-col gap-1">
+                        <span class="text-[10px] font-bold text-slate-500">الفترة</span>
+                        <select name="preset"
+                            class="bg-white border border-[#cbd5e1] rounded-lg px-2.5 py-1.5 text-xs text-slate-700 focus:outline-none focus:ring-1 focus:ring-[#00685f]">
+                            @foreach ($periodPresets as $presetValue => $presetLabel)
+                                <option value="{{ $presetValue }}" @selected(($period?->preset ?? 'all') === $presetValue)>
+                                    {{ $presetLabel }}
+                                </option>
+                            @endforeach
+                        </select>
+                    </label>
+
+                    <label class="flex flex-col gap-1">
+                        <span class="text-[10px] font-bold text-slate-500">من</span>
+                        <input type="date" name="from" value="{{ $period?->from->format('Y-m-d') }}"
+                            class="bg-white border border-[#cbd5e1] rounded-lg px-2.5 py-1.5 text-xs text-slate-700 font-mono focus:outline-none focus:ring-1 focus:ring-[#00685f]" />
+                    </label>
+
+                    <label class="flex flex-col gap-1">
+                        <span class="text-[10px] font-bold text-slate-500">إلى</span>
+                        <input type="date" name="to" value="{{ $period?->to->format('Y-m-d') }}"
+                            class="bg-white border border-[#cbd5e1] rounded-lg px-2.5 py-1.5 text-xs text-slate-700 font-mono focus:outline-none focus:ring-1 focus:ring-[#00685f]" />
+                    </label>
+
+                    <button type="submit"
+                        class="px-4 py-2 text-xs font-bold text-white bg-[#00685f] rounded-lg hover:bg-[#00554e] transition">
+                        تطبيق الفترة
+                    </button>
+
+                    @if ($period)
+                        <a href="{{ route('dashboard.index') }}"
+                            class="px-3 py-2 text-xs border border-slate-300 rounded-lg hover:bg-slate-50 transition">
+                            مسح الفترة
+                        </a>
+                    @endif
+                </form>
+            </div>
+
+            @error('preset')
+                <p class="text-[11px] font-bold text-rose-600">{{ $message }}</p>
+            @enderror
+            @error('from')
+                <p class="text-[11px] font-bold text-rose-600">{{ $message }}</p>
+            @enderror
+            @error('to')
+                <p class="text-[11px] font-bold text-rose-600">{{ $message }}</p>
+            @enderror
+
+            {{-- The flow figures, each with its movement against the comparison window. --}}
+            <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7 gap-2.5 pt-1">
+                @foreach ($metrics as $metric)
+                    <div class="rounded-2xl border border-slate-200/70 bg-slate-50/70 p-3">
+                        <div class="text-[10px] font-bold leading-tight text-slate-500">{{ $metric->label }}</div>
+                        <div class="mt-1.5 font-mono text-lg font-extrabold text-[#0b1c30]">
+                            {{ $metric->formattedValue() }}
+                        </div>
+
+                        @if ($metric->hasComparison())
+                            <div class="mt-1.5 flex items-center gap-1">
+                                <x-dashboard.trend-chip :metric="$metric" />
+                            </div>
+                            <div class="mt-1 text-[10px] text-slate-400 font-mono">
+                                السابق: {{ $metric->formattedPrevious() }}
+                            </div>
+                        @endif
+                    </div>
+                @endforeach
+            </div>
+        </div>
+
         <!-- 2. Main Executive Clinical KPI Ribbon (6 Rich Cards) -->
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
             <!-- KPI 1: Visits Flow -->
             <x-dashboard.kpi-card title="إجمالي الزيارات السريرية" :value="$totalVisits" subvalue="زيارة مسجلة" icon="🏥"
-                color="teal" :progress="$completionRate" :footer="$completedVisits . ' مكتمل · ' . $scheduledVisits . ' قادم'" :link="route('visits.index')" />
+                color="teal" :scope="$flowScope" :metric="$metrics['visits']" :progress="$completionRate" :footer="$completedVisits . ' مكتمل · ' . $scheduledVisits . ' قادم'" :link="route('visits.index')" />
 
             <!-- KPI 2: Critical Follow-ups (follow_ups schema) -->
             <x-dashboard.kpi-card title="المتابعات السريرية الحرجة" :value="$scheduledFollowups" subvalue="حالة قيد المتابعة"
-                icon="🩺" color="amber" badge="أولوية سريرية" :footer="$doneFollowups . ' موثق · ' . $missedFollowups . ' فائت'" :link="route('follow_ups.index')" />
+                icon="🩺" color="amber" badge="أولوية سريرية" :scope="$snapshotScope" :footer="$doneFollowups . ' موثق · ' . $missedFollowups . ' فائت · ' . $flowScope" :link="route('follow_ups.index')" />
 
             <!-- KPI 3: Satisfaction Index -->
             <x-dashboard.kpi-card title="مؤشر تجربة ورضا المرضى" :value="$avgRating . ' ★'" subvalue="من 5.0 نجوم" icon="⭐"
-                color="emerald" :trend="$positiveRate . '% إيجابي'" :trend-positive="true" :progress="$positiveRate" :footer="$rating5Count . ' ممتاز (5★) · ' . $lowRatingSurveysCount . ' تنبيه جودة'"
+                color="emerald" :scope="$flowScope" :metric="$metrics['patientSatisfaction']" :progress="$positiveRate" :footer="$rating5Count . ' ممتاز (5★) · ' . $lowRatingSurveysCount . ' تنبيه جودة'"
                 :link="route('surveys.index')" />
 
             <!-- KPI 4: Complaints & Quality SLA -->
             <x-dashboard.kpi-card title="تذاكر الشكاوى والاعتراض" :value="$activeComplaintsCount" subvalue="تذكرة نشطة" icon="🚨"
-                color="rose" :footer="$autoComplaintsFromSurveys . ' ناتجة آلياً · ' . $resolvedComplaints . ' تم حلها'" :link="route('complaints.index')" />
+                color="rose" :scope="$snapshotScope" :footer="$autoComplaintsFromSurveys . ' ناتجة آلياً · ' . $resolvedComplaints . ' تم حلها · ' . $flowScope" :link="route('complaints.index')" />
 
             <!-- KPI 5: Specialty Clinics & Capacity -->
             <x-dashboard.kpi-card title="العيادات والأقسام التخصصية" :value="$activeClinics . '/' . $totalClinics" subvalue="أجنحة مشغلة"
-                icon="🏢" color="blue" :footer="$activeDoctors . ' طبيب مسجل'" :link="route('clinics.index')" />
+                icon="🏢" color="blue" :scope="$snapshotScope" :footer="$activeDoctors . ' طبيب مسجل'" :link="route('clinics.index')" />
 
             <!-- KPI 6: Patients MRN & Clinical Safety -->
             <x-dashboard.kpi-card title="دليل وسجل المرضى (MRN)" :value="$totalPatients" subvalue="ملف طبي نشط" icon="👤"
-                color="purple" badge="أمان المريض" :footer="$allergyRiskPatients . ' حالات حساسية دوائية حرجة'" :link="route('patients.index')" />
+                color="purple" badge="أمان المريض" :scope="$snapshotScope" :footer="$allergyRiskPatients . ' حالات حساسية دوائية حرجة'" :link="route('patients.index')" />
         </div>
 
 
@@ -102,7 +214,8 @@
                             <span class="w-2.5 h-2.5 rounded-full bg-rose-600"></span>
                             <h3 class="font-bold text-base text-[#0b1c30]">دورة معالجة الشكاوى</h3>
                         </div>
-                        <p class="text-xs text-[#64748b] mt-0.5">مراحل التدقيق الخماسية وإلزامية توثيق الحل للإغلاق </p>
+                        <p class="text-xs text-[#64748b] mt-0.5">مراحل التدقيق الخماسية وإلزامية توثيق الحل للإغلاق ·
+                            {{ $flowScope }} </p>
                     </div>
                     <a href="{{ route('complaints.index') }}" class="text-xs font-bold text-[#00685f] hover:underline">
                         فتح سجل الشكاوى ➜
@@ -166,8 +279,7 @@
                     <span
                         class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-teal-50 text-teal-800 border border-teal-200 font-mono">
                         @if ($totalComplaints > 0)
-                            {{ round((($resolvedComplaints + $closedComplaints) / $totalComplaints) * 100, 0) }}% نسبة
-                            الحل
+                            {{ $complaintResolutionRate }}% نسبة الحل
                         @else
                             لا توجد شكاوى مسجلة
                         @endif
