@@ -1,7 +1,7 @@
 # Future Features Roadmap — Clinical Care Center (Medical Audit & Patient CRM)
 
-> **Status:** proposal. Nothing in this document is implemented. No file, schema, dependency or
-> configuration referenced here has been changed.
+> **Status:** in progress. Features marked **DONE** under **Delivery status** below have been
+> implemented, verified and committed; every other feature below is still a proposal.
 >
 > **Baseline read:** the repository at commit `c22e655` (clean working tree, 2026-11-26).
 >
@@ -16,6 +16,15 @@
 > project already recorded as intended but unbuilt — §13 of `business-analysis.md`, or the README's
 > *Documented but not implemented* list — that is stated on the feature itself rather than presented
 > as a new idea.
+
+## Delivery status
+
+Completed work, recorded as it lands. A feature is marked **DONE** only once its tests pass on the
+branch that holds it; pending features are left untouched and carry no status line.
+
+| Feature | Status | Branch | Commits | Verification |
+| --- | --- | --- | --- | --- |
+| `AN-01` + `AN-08` — period-scoped dashboard with a tested metric layer | **DONE** | `feature/period-scoped-dashboard` | `219389a` implementation · `867579f` styling and this roadmap | `php artisan test --compact`: 211 passed / 730 assertions · `pint`: clean · 2026-11-26 |
 
 ---
 
@@ -743,6 +752,13 @@ built around is exactly the kind of thing that silently does not survive that.
 ### 5.6 Analytics and reporting
 
 #### AN-01 — Period-scoped dashboard with period-over-period comparison
+- **Status:** **DONE** — `feature/period-scoped-dashboard`, commit `219389a` (restyled in `867579f`).
+  Delivered close to the approach below, with two deliberate differences: the comparison is rendered
+  in a dedicated period strip plus the two KPI cards whose headline is itself a flow figure, rather
+  than only through the existing `trend` prop; and flow figures (dated by their own column) are
+  separated from snapshot figures (never period-filtered), because filtering a backlog by creation
+  date silently turns it into a different number. Follow-up compliance and complaint resolution were
+  added as new rates and are now computed only in the service.
 - **Value:** The dashboard answers "how are we doing overall" but never "how was last month". A clinic
   runs on periods — payroll, targets, audits. The gap is recorded in the project's own analysis as an
   open question needing a backend change.
@@ -821,6 +837,13 @@ built around is exactly the kind of thing that silently does not survive that.
 - **Complexity:** Low · **Priority:** P2 · **Depends on:** AN-01, AI-01 (theme breakdown)
 
 #### AN-08 — Metric definitions as tested code
+- **Status:** **DONE** — `feature/period-scoped-dashboard`, commit `219389a`. Delivered as
+  `app/Metrics` (`Period`, `Metric`) and `MetricUnitEnum`, with the definitions living as named,
+  individually documented metrics in `DashboardService::metrics()` rather than as one class per
+  metric: a second aggregator beside the service would have re-created the two-definitions problem
+  this feature exists to prevent. The data dictionary is the docblock on each metric and on the
+  service, since this repository does not carry documentation files outside the ones requested.
+  Covered by 23 unit tests and 13 feature tests.
 - **Value:** The project already shows the instinct — `DashboardService` computes rates in the service
   specifically so "a figure and the rate derived from it can never disagree". Several features above
   add more rates, and that guarantee is exactly what erodes first.
@@ -856,7 +879,7 @@ justified by something verified in the repository, and the first four need no ne
 
 | # | Feature | Why it earns its place | Complexity | Priority |
 | --- | --- | --- | --- | --- |
-| 1 | **`AN-01` + `AN-08`** — period-scoped dashboard with tested metric definitions | The project's own analysis records the missing period control as an open question needing a backend change. It is the most-requested missing capability, it needs no new tables and no new dependency, and everything else in reporting builds on it. | Medium | P1 |
+| 1 | **`AN-01` + `AN-08`** — period-scoped dashboard with tested metric definitions | The project's own analysis records the missing period control as an open question needing a backend change. It is the most-requested missing capability, it needs no new tables and no new dependency, and everything else in reporting builds on it. | Medium | P1 · **DONE** |
 | 2 | **`CRM-07`** — patient 360 timeline | No schema change, no new dependency, reuses data and eager loads that already exist — and it is the screen that best communicates what the application already knows about a patient. Highest value per hour of work in the document. | Medium | P1 |
 | 3 | **`SEC-02`** — append-only audit trail (changes **and** record views) | The README states plainly that no audit log exists. In health data this is the control that makes every other control mean something, and it is the item a clinical buyer or a technical reviewer asks about first. | Medium | P1 |
 | 4 | **`SEC-06` + `FND-02`/`FND-04`** — reminder automation over WhatsApp/SMS with an outbox | The application can tell staff a follow-up is overdue but can never tell a patient anything. This converts it from a system of record into a system that changes patient behaviour — the commercial core of a CRM. | Medium-High | P1 |
@@ -942,8 +965,8 @@ Ordered so each phase is independently valuable, and so no phase has to be redon
 
 | Phase | Theme | Items | Why this order |
 | --- | --- | --- | --- |
-| **0 — Guard rails** | Protect what exists | `FND-05`, `FND-06`, `AN-08`, `FND-02`, `FND-03` | Cheapest credibility first. The metric layer and the queue have to exist before anything depends on them. |
-| **1 — Depth without new data** | Make the current data answer real questions | `AN-01`, `CRM-07`, `SEC-02`, `AN-04`, `SEC-03`, `SEC-04` | The highest value-to-effort items, none of which requires a new domain concept or a new dependency. Also closes the two highest-severity gaps in the project's own security notes. |
+| **0 — Guard rails** | Protect what exists | `FND-05`, `FND-06`, `AN-08` **DONE**, `FND-02`, `FND-03` | Cheapest credibility first. The metric layer and the queue have to exist before anything depends on them. |
+| **1 — Depth without new data** | Make the current data answer real questions | `AN-01` **DONE**, `CRM-07`, `SEC-02`, `AN-04`, `SEC-03`, `SEC-04` | The highest value-to-effort items, none of which requires a new domain concept or a new dependency. Also closes the two highest-severity gaps in the project's own security notes. |
 | **2 — The missing actor and the missing metric** | Clinical roles and attendance | `SEC-01`, `CRM-03`, `CRM-01`, `CRM-02`, `CRM-12` | Doctors need accounts before they can record anything; no-show needs to exist before reminders or scoring can target it; the taxonomy has to precede every classification that depends on it. |
 | **3 — Reach the patient** | Outbound and inbound contact | `FND-04`, `POR-05`, `SEC-06`, `CRM-06`, `POR-03`, `POR-01`, `POR-02` | Consent and the channel abstraction come before the first message is sent, and the portal's signed-link survey lands before full portal accounts because it delivers value with no new guard to secure. |
 | **4 — Intelligence** | Applied AI, governed | `AI-10`, `AI-01`, `AI-09`, `AI-06`, `AI-02`, `AI-03` (tier 1) | Governance first, then one high-value classifier, then the cheap summaries, then the harder search. |
