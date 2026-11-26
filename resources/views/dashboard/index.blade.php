@@ -311,7 +311,7 @@
                             <div class="flex items-center justify-between text-xs">
                                 <div class="flex items-center gap-2">
                                     <span class="font-bold text-slate-900">{{ $clinic->name }}</span>
-                                    
+
                                 </div>
                                 <div class="flex items-center gap-2">
                                     <span class="text-[11px] text-teal-800 font-bold">{{ $clinic->doctors_count }}
@@ -465,10 +465,12 @@
                                     {{ $v->reason ?: 'غير مسجل' }}
                                 </td>
                                 <td class="py-3.5 px-3.5">
-                                    <span
-                                        class="px-2.5 py-0.5 rounded-full text-[11px] font-bold {{ $v->status_badge_classes }}">
-                                        {{ $v->status_label }}
-                                    </span>
+                                    <div class="rounded-full px-1.5 text-center {{ $v->status_badge_classes }}">
+                                        <span
+                                            class="text-[11px] font-bold ">
+                                            {{ $v->status_label }}
+                                        </span>
+                                    </div>
                                 </td>
                                 <td class="py-3.5 px-3.5">
                                     @if ($v->survey)
