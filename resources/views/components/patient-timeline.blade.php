@@ -50,14 +50,14 @@
                 @php
                     $tone = $tones[$entry['type']->tone()];
                 @endphp
-                <li class="grid grid-cols-[12px_1fr] gap-3">
+                <li class="flex gap-3">
                     {{-- The rail: one dot per event, joined by a line down the start edge. --}}
-                    <div class="flex flex-col items-center pt-1.5">
+                    <div class="flex w-3 shrink-0 flex-col items-center pt-1.5">
                         <span class="h-3 w-3 shrink-0 rounded-full {{ $tone['dot'] }}"></span>
                         <span class="mt-1 w-px flex-1 bg-slate-200"></span>
                     </div>
 
-                    <div class="min-w-0 pb-5">
+                    <div class="min-w-0 flex-1 pb-5">
                         <div class="flex flex-wrap items-center gap-2">
                             <span class="inline-flex items-center gap-1 rounded-lg border px-2 py-0.5 text-[10px] font-bold {{ $tone['chip'] }}">
                                 {{ $entry['type']->icon() }} {{ $entry['type']->label() }}

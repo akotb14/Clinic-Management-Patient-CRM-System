@@ -6,6 +6,7 @@ use App\Models\FollowUp;
 use App\Models\Patient;
 use App\Models\Survey;
 use App\Models\Visit;
+use App\Services\PatientTimelineService;
 
 /*
 |--------------------------------------------------------------------------
@@ -173,18 +174,22 @@ it('never shows another patient records', function () {
         ->assertDontSee('شكوى مريض آخر');
 });
 
-it('shows the newest forty while reporting the full count', function () {
+it('bounds the list while reporting the full count', function () {
     $admin = actingAsAdmin();
     $patient = Patient::factory()->create();
     $doctor = Doctor::factory()->create();
 
     Visit::factory()->count(45)->recycle([$patient, $doctor, $admin])->create();
 
+    // The bound is read from the service rather than repeated here, so changing
+    // it is a one-line change and not a test edit.
+    $limit = PatientTimelineService::ENTRY_LIMIT;
+
     $this->get(route('patients.show', $patient))
         ->assertOk()
-        ->assertViewHas('timeline', fn (array $timeline): bool => count($timeline) === 40)
+        ->assertViewHas('timeline', fn (array $timeline): bool => count($timeline) === $limit)
         ->assertViewHas('timelineCounts', fn (array $counts): bool => $counts['visit'] === 45)
-        ->assertSee('يُعرض آخر 40 حدثًا من إجمالي 45');
+        ->assertSee("يُعرض آخر {$limit} حدثًا من إجمالي 45");
 });
 
 it('keeps the consultant name after the doctor is archived', function () {

@@ -17,14 +17,17 @@ class PatientTimelineService
      * How many entries the timeline shows, and how many records of each type are
      * read before the merge.
      *
-     * The two numbers are the same on purpose. Reading the newest 40 of each type
-     * before merging makes the newest 40 of the merged list exact: no entry can
-     * belong to the true top 40 while ranking below the 40th of its own type, so
-     * the read limit can never drop an entry that should have been shown. This is
-     * also why the list needs no pagination: each request costs four bounded
-     * queries whatever the patient's history is.
+     * The two numbers are the same on purpose. Reading the newest N of each type
+     * before merging makes the newest N of the merged list exact: no entry can
+     * belong to the true top N while ranking below the Nth of its own type, so the
+     * read limit can never drop an entry that should have been shown. This is also
+     * why the list needs no pagination: each request costs four bounded queries
+     * whatever the patient's history is.
+     *
+     * It is public so the bound is stated once — the screen's footer and its test
+     * both read it from here instead of repeating the number.
      */
-    private const ENTRY_LIMIT = 40;
+    public const ENTRY_LIMIT = 10;
 
     /**
      * Everything that happened to one patient, in one chronological list.
