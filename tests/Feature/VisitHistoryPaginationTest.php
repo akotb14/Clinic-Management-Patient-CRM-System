@@ -89,7 +89,20 @@ describe('the patient visit history', function () {
         });
 
         $response->assertSee($oldest->reason);
-        $response->assertDontSee($newest->reason);
+
+        /*
+        | The whole-relationship timeline above the register always shows the
+        | patient's newest events, so the newest visit is on this page — in the
+        | timeline. What must not happen is the newest visit appearing as a row of
+        | the register's second page, so the assertion is scoped to the table body
+        | rather than to the whole page.
+        */
+        $registerRows = preg_match('/<tbody id="visitsTableBody".*?<\/tbody>/s', $response->getContent(), $matches)
+            ? $matches[0]
+            : '';
+
+        expect($registerRows)->toContain($oldest->reason);
+        expect($registerRows)->not->toContain($newest->reason);
     });
 
     it('stops paging at twenty visits', function () {

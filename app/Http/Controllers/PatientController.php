@@ -7,12 +7,16 @@ use App\Http\Requests\PatientRequests\PatientIndexRequest;
 use App\Http\Requests\PatientRequests\UpdatePatientRequest;
 use App\Models\Patient;
 use App\Services\PatientService;
+use App\Services\PatientTimelineService;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 
 class PatientController extends Controller
 {
-    public function __construct(private PatientService $patientService) {}
+    public function __construct(
+        private PatientService $patientService,
+        private PatientTimelineService $patientTimelineService,
+    ) {}
 
     /**
      * Display a listing of the resource.
@@ -68,6 +72,7 @@ class PatientController extends Controller
         return view('patients.show', [
             'patient' => $patient,
             ...$this->patientService->paginateVisitHistory($patient),
+            ...$this->patientTimelineService->forPatient($patient),
         ]);
     }
 

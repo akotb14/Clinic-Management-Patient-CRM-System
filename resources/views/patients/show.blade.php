@@ -105,6 +105,9 @@
             </div>
         </div>
 
+        <!-- Whole-relationship timeline: every register the patient appears in, in one chronological list -->
+        <x-patient-timeline :timeline="$timeline" :counts="$timelineCounts" />
+
         <!-- Clinical History & Care Tabs -->
         <div class="bg-white rounded-xl border border-[#e2e8f0] shadow-xs overflow-hidden">
 
