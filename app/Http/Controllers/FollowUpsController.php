@@ -88,7 +88,7 @@ class FollowUpsController extends Controller
     {
         Gate::authorize('delete', $followup);
 
-        $this->followUpService->delete($followup);
+        $this->followUpService->delete($followup, Auth::id());
 
         return redirect()->route('follow_ups.index')->with('success', 'تم حذف المتابعة بنجاح');
     }

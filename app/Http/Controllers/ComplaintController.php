@@ -122,7 +122,7 @@ class ComplaintController extends Controller
     {
         Gate::authorize('delete', $complaint);
 
-        $this->complaintService->delete($complaint);
+        $this->complaintService->delete($complaint, Auth::id());
 
         return redirect()->route('complaints.index')
             ->with('success', 'تم حذف الشكوى بنجاح.');

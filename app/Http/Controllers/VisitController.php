@@ -116,7 +116,7 @@ class VisitController extends Controller
     {
         Gate::authorize('delete', $visit);
 
-        if (! $this->visitService->delete($visit)) {
+        if (! $this->visitService->delete($visit, Auth::id())) {
             return redirect()
                 ->route('visits.index')
                 ->with('error', 'لا يمكن حذف زيارة مكتملة.');

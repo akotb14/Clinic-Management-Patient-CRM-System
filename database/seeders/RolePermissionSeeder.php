@@ -82,6 +82,10 @@ class RolePermissionSeeder extends Seeder
                     PermissionEnum::COMPLAINTS_ADVANCE->value,
                     PermissionEnum::COMPLAINTS_REOPEN->value,
                     PermissionEnum::COMPLAINTS_DELETE->value,
+
+                    // The audit trail is an administrator's oversight tool: it shows
+                    // every actor's changes, including a receptionist's own.
+                    PermissionEnum::AUDIT_VIEW->value,
                 ]
             )
         );

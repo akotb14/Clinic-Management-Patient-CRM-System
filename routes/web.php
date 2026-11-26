@@ -33,4 +33,5 @@ Route::middleware('auth')->group(function () {
     require __DIR__.'/followups.php';
     require __DIR__.'/surveys.php';
     require __DIR__.'/complaints.php';
+    require __DIR__.'/audit.php';
 });

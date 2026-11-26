@@ -55,7 +55,10 @@ enum PermissionEnum: string
     case COMPLAINTS_ASSIGN = 'complaints.assign';
     case COMPLAINTS_ADVANCE = 'complaints.advance';
     case COMPLAINTS_REOPEN = 'complaints.reopen';
-    
+
+    // Audit trail
+    case AUDIT_VIEW = 'audit.view';
+
     public static function values(): array
     {
         return array_map(

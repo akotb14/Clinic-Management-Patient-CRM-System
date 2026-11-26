@@ -13,13 +13,15 @@ use Illuminate\Validation\ValidationException;
 
 class PatientService
 {
-    //The number of patients a dropdown loads before the register grows past it.
+    // The number of patients a dropdown loads before the register grows past it.
     private const OPTION_LIMIT = 500;
 
     private const MRN_ATTEMPTS = 5;
 
-    public function __construct(private PatientQuery $patientQuery) {}
-
+    public function __construct(
+        private PatientQuery $patientQuery,
+        private AuditLogger $auditLogger,
+    ) {}
 
     public function paginateIndex(array $filters): array
     {
@@ -43,7 +45,6 @@ class PatientService
             ->paginate(20);
     }
 
-
     public function register(array $data, ?int $actorId): Patient
     {
         $data['created_by'] = $actorId;
@@ -55,13 +56,17 @@ class PatientService
             $attempts++;
 
             do {
-                $mrn = 'MRN-' . strtoupper(Str::random(12));
+                $mrn = 'MRN-'.strtoupper(Str::random(12));
             } while (Patient::withTrashed()->where('mrn', $mrn)->exists());
 
             $data['mrn'] = $mrn;
 
             try {
-                return Patient::create($data);
+                $patient = Patient::create($data);
+
+                $this->auditLogger->recordCreation('patient.created', $patient, $actorId);
+
+                return $patient;
             } catch (UniqueConstraintViolationException $exception) {
                 if (! Patient::withTrashed()->where('mrn', $mrn)->exists()) {
                     throw $exception;
@@ -76,20 +81,53 @@ class PatientService
         }
     }
 
+    /**
+     * Change the demographic record, keeping the attribution the controller used
+     * to write itself so a change and its actor are recorded in the same place.
+     */
+    public function update(Patient $patient, array $data, ?int $actorId): void
+    {
+        $original = $patient->getOriginal();
+
+        $patient->update([
+            ...$data,
+            'updated_by' => $actorId,
+        ]);
+
+        $this->auditLogger->recordChange('patient.updated', $patient, $original, $actorId);
+    }
 
     public function archive(Patient $patient, ?int $actorId): void
     {
         DB::transaction(function () use ($patient, $actorId): void {
+            $original = $patient->getOriginal();
+
             $patient->forceFill(['deleted_by' => $actorId])->save();
             $patient->delete();
+
+            $this->auditLogger->recordChange('patient.archived', $patient, $original, $actorId);
         });
     }
 
-
-    public function restore(Patient $patient): void
+    public function restore(Patient $patient, ?int $actorId = null): void
     {
+        $original = $patient->getOriginal();
+
         $patient->forceFill(['deleted_by' => null]);
         $patient->restore();
+
+        $this->auditLogger->recordChange('patient.restored', $patient, $original, $actorId);
+    }
+
+    /**
+     * Record that the file was opened.
+     *
+     * An access log answers a different question from a change log — who read
+     * this record — and it is the one a clinical access review asks.
+     */
+    public function recordAccess(Patient $patient, ?int $actorId): void
+    {
+        $this->auditLogger->recordView('patient.viewed', $patient, $actorId);
     }
 
     public function paginateVisitHistory(Patient $patient): array
@@ -122,7 +160,6 @@ class PatientService
         ];
     }
 
-
     public function getPatientOptions(): Collection
     {
         return Patient::query()
@@ -131,7 +168,6 @@ class PatientService
             ->limit(self::OPTION_LIMIT)
             ->get();
     }
-
 
     public function getPatientOption(int $patientId): ?Patient
     {

@@ -12,6 +12,7 @@
         'indigo' => 'bg-indigo-400/20 text-indigo-200 group-hover:bg-indigo-400/30',
         'emerald' => 'bg-emerald-400/20 text-emerald-200 group-hover:bg-emerald-400/30',
         'violet' => 'bg-violet-400/20 text-violet-200 group-hover:bg-violet-400/30',
+        'slate' => 'bg-slate-300/20 text-slate-200 group-hover:bg-slate-300/30',
     ];
 
     $iconTone = $iconTones[$tone] ?? $iconTones['teal'];

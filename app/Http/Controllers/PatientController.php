@@ -69,6 +69,9 @@ class PatientController extends Controller
     {
         Gate::authorize('view', $patient);
 
+        // Opening a clinical file is an access worth recording, not only a read.
+        $this->patientService->recordAccess($patient, Auth::id());
+
         return view('patients.show', [
             'patient' => $patient,
             ...$this->patientService->paginateVisitHistory($patient),
@@ -93,10 +96,7 @@ class PatientController extends Controller
     {
         Gate::authorize('update', $patient);
 
-        $patient->update([
-            ...$request->validated(),
-            'updated_by' => Auth::id(),
-        ]);
+        $this->patientService->update($patient, $request->validated(), Auth::id());
 
         return redirect()->route('patients.index')->with('success', 'تم تحديث المريض بنجاح');
     }
@@ -120,7 +120,7 @@ class PatientController extends Controller
     {
         Gate::authorize('restore', $patient);
 
-        $this->patientService->restore($patient);
+        $this->patientService->restore($patient, Auth::id());
 
         return redirect()->route('patients.archived')->with('success', 'تم استعادة المريض بنجاح');
     }

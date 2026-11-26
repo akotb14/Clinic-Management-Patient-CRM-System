@@ -30,7 +30,10 @@ class FollowUpService
         return in_array($status, self::TRANSITIONS[$currentStatus] ?? [], true);
     }
 
-    public function __construct(private FollowUpQuery $followUpQuery) {}
+    public function __construct(
+        private FollowUpQuery $followUpQuery,
+        private AuditLogger $auditLogger,
+    ) {}
 
     public function paginateIndex(array $filters): array
     {
@@ -63,7 +66,11 @@ class FollowUpService
                 ? ($lockedFollowUp->completed_at ?? now())
                 : null;
             $data['updated_by'] = $actorId;
+
+            $original = $lockedFollowUp->getOriginal();
             $lockedFollowUp->update($data);
+
+            $this->auditLogger->recordChange('follow_up.updated', $lockedFollowUp, $original, $actorId);
 
             return true;
         });
@@ -89,12 +96,16 @@ class FollowUpService
                 return false;
             }
 
+            $original = $lockedFollowUp->getOriginal();
+
             $lockedFollowUp->update([
                 'outcome_note' => $outcomeNote,
                 'status' => 'done',
                 'completed_at' => now(),
                 'updated_by' => $actorId,
             ]);
+
+            $this->auditLogger->recordChange('follow_up.completed', $lockedFollowUp, $original, $actorId);
 
             return true;
         });
@@ -127,18 +138,29 @@ class FollowUpService
                 return ['outcome' => 'invalid', 'current_label' => $currentLabel];
             }
 
+            $original = $lockedFollowUp->getOriginal();
+
             $lockedFollowUp->update([
                 'status' => $status,
                 'completed_at' => $status === 'done' ? ($lockedFollowUp->completed_at ?? now()) : null,
                 'updated_by' => $actorId,
             ]);
 
+            $this->auditLogger->recordChange(
+                $status === 'cancelled' ? 'follow_up.cancelled' : 'follow_up.rescheduled',
+                $lockedFollowUp,
+                $original,
+                $actorId,
+            );
+
             return ['outcome' => 'updated', 'current_label' => $currentLabel];
         });
     }
 
-    public function delete(FollowUp $followup): void
+    public function delete(FollowUp $followup, ?int $actorId = null): void
     {
+        $this->auditLogger->recordDeletion('follow_up.deleted', $followup, $actorId);
+
         $followup->delete();
     }
 }

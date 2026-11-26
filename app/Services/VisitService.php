@@ -18,8 +18,8 @@ class VisitService
     public function __construct(
         private VisitQuery $visitQuery,
         private DoctorService $doctorService,
+        private AuditLogger $auditLogger,
     ) {}
-
 
     public function paginateIndex(array $filters): array
     {
@@ -46,16 +46,18 @@ class VisitService
         ];
     }
 
-
     public function create(array $data, ?int $actorId): Visit
     {
-        return Visit::create([
+        $visit = Visit::create([
             ...$data,
             'visit_status' => 'created',
             'created_by' => $actorId,
         ]);
-    }
 
+        $this->auditLogger->recordCreation('visit.created', $visit, $actorId);
+
+        return $visit;
+    }
 
     public function update(Visit $visit, array $data, ?int $actorId): void
     {
@@ -66,11 +68,14 @@ class VisitService
                     'visit' => 'لا يمكن تعديل زيارة مكتملة أو ملغاة.',
                 ]);
             }
+
+            $original = $visit->getOriginal();
             $data['updated_by'] = $actorId;
             $visit->update($data);
+
+            $this->auditLogger->recordChange('visit.updated', $visit, $original, $actorId);
         });
     }
-
 
     public function changeStatus(Visit $visit, array $data, ?int $actorId): void
     {
@@ -87,10 +92,14 @@ class VisitService
             }
 
             if ($data['action'] === 'cancel') {
+                $original = $lockedVisit->getOriginal();
+
                 $lockedVisit->update([
                     'visit_status' => 'cancelled',
                     'updated_by' => $actorId,
                 ]);
+
+                $this->auditLogger->recordChange('visit.cancelled', $lockedVisit, $original, $actorId);
 
                 return;
             }
@@ -102,7 +111,7 @@ class VisitService
                     ]);
                 }
 
-                FollowUp::create([
+                $followUp = FollowUp::create([
                     'visit_id' => $lockedVisit->id,
                     'patient_id' => $lockedVisit->patient_id,
                     'status' => 'scheduled',
@@ -110,19 +119,24 @@ class VisitService
                     'reason' => $data['reason'],
                     'created_by' => $actorId,
                 ]);
+
+                $this->auditLogger->recordCreation('follow_up.created', $followUp, $actorId);
             }
+
+            $original = $lockedVisit->getOriginal();
 
             $lockedVisit->update([
                 'visit_status' => 'completed',
                 'updated_by' => $actorId,
             ]);
+
+            $this->auditLogger->recordChange('visit.completed', $lockedVisit, $original, $actorId);
         });
     }
 
-
-    public function delete(Visit $visit): bool
+    public function delete(Visit $visit, ?int $actorId = null): bool
     {
-        return DB::transaction(function () use ($visit): bool {
+        return DB::transaction(function () use ($visit, $actorId): bool {
             $lockedVisit = Visit::query()
                 ->whereKey($visit->getKey())
                 ->lockForUpdate()
@@ -131,6 +145,8 @@ class VisitService
             if ($lockedVisit->visit_status === 'completed') {
                 return false;
             }
+
+            $this->auditLogger->recordDeletion('visit.deleted', $lockedVisit, $actorId);
 
             $lockedVisit->delete();
 

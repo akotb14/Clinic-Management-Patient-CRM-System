@@ -10,7 +10,10 @@ use Illuminate\Support\Facades\DB;
 
 class SurveyService
 {
-    public function __construct(private SurveyQuery $surveyQuery) {}
+    public function __construct(
+        private SurveyQuery $surveyQuery,
+        private AuditLogger $auditLogger,
+    ) {}
 
     public function paginateIndex(array $filters): array
     {
@@ -19,14 +22,11 @@ class SurveyService
 
         $stats = $this->surveyQuery->getStatistics();
 
-
-
         return [
-            'surveys' => $this->surveyQuery->getIndexQuery($query,$filters)->latest()->paginate(20)->withQueryString(),
+            'surveys' => $this->surveyQuery->getIndexQuery($query, $filters)->latest()->paginate(20)->withQueryString(),
             'stats' => $stats,
         ];
     }
-
 
     public function submit(array $data, ?int $actorId): array
     {
@@ -40,15 +40,18 @@ class SurveyService
         $data['created_by'] = $actorId;
 
         if ($data['rating'] >= 3) {
-            Survey::create($data);
+            $survey = Survey::create($data);
+
+            $this->auditLogger->recordCreation('survey.submitted', $survey, $actorId);
 
             return ['recorded' => true, 'complaint_opened' => false];
         }
 
         DB::transaction(function () use ($data, $actorId): void {
             $survey = Survey::create($data);
+            $this->auditLogger->recordCreation('survey.submitted', $survey, $actorId);
 
-            Complaint::create([
+            $complaint = Complaint::create([
                 'patient_id' => $data['patient_id'],
                 'survey_id' => $survey->id,
                 'source' => 'survey',
@@ -57,17 +60,20 @@ class SurveyService
                 'status' => 'new',
                 'created_by' => $actorId,
             ]);
+
+            $this->auditLogger->recordCreation('complaint.created', $complaint, $actorId);
         });
 
         return ['recorded' => true, 'complaint_opened' => true];
     }
 
-
-    public function delete(Survey $survey): bool
+    public function delete(Survey $survey, ?int $actorId = null): bool
     {
         if ($survey->complaint()->exists()) {
             return false;
         }
+
+        $this->auditLogger->recordDeletion('survey.deleted', $survey, $actorId);
 
         $survey->delete();
 

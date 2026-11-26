@@ -49,7 +49,7 @@ class SurveyController extends Controller
     {
         Gate::authorize('delete', $survey);
 
-        if (! $this->surveyService->delete($survey)) {
+        if (! $this->surveyService->delete($survey, Auth::id())) {
             return back()->with('error', 'لا يمكن حذف الاستبيان لوجود شكوى مرتبطة به.');
         }
 
