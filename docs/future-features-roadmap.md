@@ -26,6 +26,7 @@ branch that holds it; pending features are left untouched and carry no status li
 | --- | --- | --- | --- | --- |
 | `AN-01` + `AN-08` — period-scoped dashboard with a tested metric layer | **DONE** | `feature/period-scoped-dashboard` | `219389a` implementation · `867579f` styling and this roadmap | `php artisan test --compact`: 211 passed / 730 assertions · `pint`: clean · 2026-11-26 |
 | `CRM-07` — patient 360 timeline | **DONE** | `feature/patient-360-timeline` | `9045cdf` | `php artisan test --compact`: 217 passed / 757 assertions · `pint`: clean · 2026-11-26 |
+| `SEC-02` — append-only audit trail of changes and record views | **DONE** | `feature/audit-trail` | `e30ee3b` | `php artisan test --compact`: 233 passed / 806 assertions · `pint`: clean · 2026-11-26 |
 
 ---
 
@@ -638,6 +639,15 @@ built around is exactly the kind of thing that silently does not survive that.
   cannot be added without a decision about who may reach it.
 
 #### SEC-02 — Append-only audit trail, including read access
+- **Status:** **DONE** — `feature/audit-trail`, commit `e30ee3b`. Delivered as described, with two
+  corrections to this entry. First, `FND-03` turned out **not** to be a prerequisite: the write has to
+  happen inside the transaction, which is incompatible with an `afterCommit` listener, so the
+  explicit service call the approach describes is the whole mechanism and an event system would have
+  had no consumer. Second, the model refuses `update` and `delete` itself rather than relying on no
+  route offering them. Every clinical register is instrumented, opening a patient file records an
+  access, and `audit.view` opens a read-only administrator screen. Two diff defects were found by the
+  tests and fixed: `getOriginal()` on a freshly created model omits untouched columns, and a date
+  attribute compares unequal across a write (`Carbon` versus string).
 - **Value:** The README states plainly that there is no audit log; attribution is limited to
   `created_by` / `updated_by`. In health data, "who changed this, and **who viewed this record**" is
   not a nice-to-have — it is the control that makes every other control meaningful.
@@ -889,7 +899,7 @@ justified by something verified in the repository, and the first four need no ne
 | --- | --- | --- | --- | --- |
 | 1 | **`AN-01` + `AN-08`** — period-scoped dashboard with tested metric definitions | The project's own analysis records the missing period control as an open question needing a backend change. It is the most-requested missing capability, it needs no new tables and no new dependency, and everything else in reporting builds on it. | Medium | P1 · **DONE** |
 | 2 | **`CRM-07`** — patient 360 timeline | No schema change, no new dependency, reuses data and eager loads that already exist — and it is the screen that best communicates what the application already knows about a patient. Highest value per hour of work in the document. | Medium | P1 · **DONE** |
-| 3 | **`SEC-02`** — append-only audit trail (changes **and** record views) | The README states plainly that no audit log exists. In health data this is the control that makes every other control mean something, and it is the item a clinical buyer or a technical reviewer asks about first. | Medium | P1 |
+| 3 | **`SEC-02`** — append-only audit trail (changes **and** record views) | The README states plainly that no audit log exists. In health data this is the control that makes every other control mean something, and it is the item a clinical buyer or a technical reviewer asks about first. | Medium | P1 · **DONE** |
 | 4 | **`SEC-06` + `FND-02`/`FND-04`** — reminder automation over WhatsApp/SMS with an outbox | The application can tell staff a follow-up is overdue but can never tell a patient anything. This converts it from a system of record into a system that changes patient behaviour — the commercial core of a CRM. | Medium-High | P1 |
 | 5 | **`POR-03`** — patient-submitted surveys via signed one-time links | Fixes the validity of the app's flagship quality loop, which today is entered by the staff who delivered the service. Small, self-contained, and it changes what the survey data *means*. | Medium | P1 |
 | 6 | **`CRM-01` + `CRM-02`** — no-show state, visit duration and structured scheduling | No-show rate is the standard clinic operations metric and it is currently unmeasurable; structured availability is the precondition for booking, reminders and risk scoring. Largest single capability gain in the CRM half. | Medium + High | P1 |
@@ -974,7 +984,7 @@ Ordered so each phase is independently valuable, and so no phase has to be redon
 | Phase | Theme | Items | Why this order |
 | --- | --- | --- | --- |
 | **0 — Guard rails** | Protect what exists | `FND-05`, `FND-06`, `AN-08` **DONE**, `FND-02`, `FND-03` | Cheapest credibility first. The metric layer and the queue have to exist before anything depends on them. |
-| **1 — Depth without new data** | Make the current data answer real questions | `AN-01` **DONE**, `CRM-07` **DONE**, `SEC-02`, `AN-04`, `SEC-03`, `SEC-04` | The highest value-to-effort items, none of which requires a new domain concept or a new dependency. Also closes the two highest-severity gaps in the project's own security notes. |
+| **1 — Depth without new data** | Make the current data answer real questions | `AN-01` **DONE**, `CRM-07` **DONE**, `SEC-02` **DONE**, `AN-04`, `SEC-03`, `SEC-04` | The highest value-to-effort items, none of which requires a new domain concept or a new dependency. Also closes the two highest-severity gaps in the project's own security notes. |
 | **2 — The missing actor and the missing metric** | Clinical roles and attendance | `SEC-01`, `CRM-03`, `CRM-01`, `CRM-02`, `CRM-12` | Doctors need accounts before they can record anything; no-show needs to exist before reminders or scoring can target it; the taxonomy has to precede every classification that depends on it. |
 | **3 — Reach the patient** | Outbound and inbound contact | `FND-04`, `POR-05`, `SEC-06`, `CRM-06`, `POR-03`, `POR-01`, `POR-02` | Consent and the channel abstraction come before the first message is sent, and the portal's signed-link survey lands before full portal accounts because it delivers value with no new guard to secure. |
 | **4 — Intelligence** | Applied AI, governed | `AI-10`, `AI-01`, `AI-09`, `AI-06`, `AI-02`, `AI-03` (tier 1) | Governance first, then one high-value classifier, then the cheap summaries, then the harder search. |
